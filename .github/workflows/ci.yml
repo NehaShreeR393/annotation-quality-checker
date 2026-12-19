@@ -1,0 +1,38 @@
+name: Annotation QA CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test-and-gate:
+    name: Tests and Quality Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run unit tests
+        run: python -m pytest tests/ -v
+
+      # The quality gate: this step fails the pipeline if label quality
+      # (mean Cohen's kappa) drops below the threshold.
+      - name: Run annotation quality gate on sample data
+        run: python qa.py data/sample_annotations.csv --report qa_report.md --min-kappa 0.6
+
+      - name: Upload the QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report
+          path: qa_report.md
